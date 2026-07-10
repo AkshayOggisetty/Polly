@@ -67,25 +67,18 @@ problems honestly, and lays out a phased build.
 
 ## 3. How each requirement is built
 
-### #1 — Always-on meeting timer (⚠️ the hardest one — needs a decision)
-The catch: Zoom has **no native "show a timer to everyone" API**, and the only thing that reliably
-renders on every participant's screen (desktop + browser) is a **screen share**. But if Polly
-*continuously* screen-shares a timer, it competes with the **speaker's slides** — Zoom shows one shared
-screen at a time. So "always-on timer" and "speaker shares slides" collide.
+### #1 — Always-on meeting timer → **bot camera feed** (DECIDED — see DECISIONS.md D3)
+Zoom has **no native "show a timer to everyone" API**. Screen-sharing a timer would compete with the
+speaker's slides (one share at a time). **Chosen approach:** Polly **turns its video on and renders the
+timer as its camera feed**, so the timer appears as Polly's **video tile** — always present, no
+screen-share conflict. The same feed also renders the **poll countdown** (#8), so #1 and #8 share one
+mechanism. Feasible via Recall.ai bot media output (render an HTML timer → output as the bot's camera).
 
-Options (we pick in OPEN_QUESTIONS):
-- **A. Bot screen-shares the timer** — always visible, but blocks/# competes with the speaker's share.
-  Works great when the speaker isn't sharing slides.
-- **B. Zoom App panel** — an embedded app showing a timer. Elegant, but each participant must open it
-  and **browser-client support is limited** — so it won't reach everyone.
-- **C. Presenter always-on-top widget** — the presenter runs a small desktop timer pinned on top; since
-  they share their screen anyway, everyone sees it. No bot share needed, but only works while the
-  presenter is sharing.
-- **D. Polly web room** — participants keep Polly's web page open (like Spandan); timer + countdown +
-  polls all live there. Bypasses every Zoom limit, but it's a second tab.
-- **Recommended hybrid:** timer in the **panel/web room** always (for host + anyone who opens it) **+**
-  bot screen-shares the timer/countdown *only* in the window around a poll (when precision matters and
-  the speaker is pausing anyway).
+**Visibility caveat + mitigations:** a video tile is large in Gallery view but shrinks to a thumbnail
+during screen-share (slides) or Speaker view. Mitigate by (a) host **spotlights/pins Polly** to enlarge
+the timer, (b) at poll time Polly can **briefly screen-share** the big countdown (speaker is paused
+anyway), (c) the **web room/panel** always holds the full-size timer. Confirm the exact Recall.ai
+output-media mode in Phase 0.
 
 ### #2 — Speaker nudge (private chat DM)
 The bot sends a **private chat** to the current speaker ~60–90s before a poll. Draft wording:
@@ -125,10 +118,9 @@ Bot broadcasts to the meeting chat ~60s before a poll. Draft wording:
 > 📊 *Heads up, everyone — a poll is coming up in about a minute. Get ready!*
 
 ### #8 — Poll countdown (15 → 10 → 5s)
-When the poll goes live, Polly shows a visible countdown. Mechanism follows the #1 decision:
-- Screen-shared countdown (most visible), and/or
-- Countdown in the web room, and/or
-- Chat fallback ("Poll live — 15s… 10… 5…"). Optional audio chime for accessibility.
+When the poll goes live, Polly shows a visible countdown — **same bot camera feed as #1**, switched to
+countdown mode (15 → 10 → 5). Optionally paired with a brief screen-share for prominence and a chat
+fallback ("Poll live — 15s… 10… 5…"). Optional audio chime for accessibility.
 
 ---
 
@@ -201,8 +193,8 @@ Break logic runs on its own cadence (every 25 min → 5 min break), pausing the 
 
 - **Panel:** React + Vite + TailwindCSS + Zustand + Socket.IO client (same as Spandan).
 - **Backend/orchestrator:** Node.js + Express + Socket.IO + MongoDB (same as Spandan).
-- **In-meeting bot:** Recall.ai (fast, managed) **or** self-hosted Zoom Meeting SDK (Linux, headless) —
-  see OPEN_QUESTIONS. Either provides audio, active-speaker, chat send, and screen-share.
+- **In-meeting bot:** **Recall.ai** (chosen, D1) — audio, active-speaker, chat send, and media output
+  (camera feed for the timer + screen-share). Renders the timer via bot media output.
 - **Transcription:** Whisper (reuse Spandan) / Deepgram / Zoom RTMS captions.
 - **Question gen:** reuse Spandan's multi-provider service (Claude / OpenAI / Gemini) — note Spandan's
   Claude model id is outdated and needs updating to a current one.

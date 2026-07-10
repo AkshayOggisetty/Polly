@@ -1,5 +1,10 @@
 # Open Questions — decisions to lock before Phase 1
 
+> ✅ **RESOLVED 2026-07-10 — see [`DECISIONS.md`](DECISIONS.md).** Q1 → Recall.ai · Q2 → Both (Zoom native
+> + Polly web room) · Q3 → **bot camera feed renders the timer** · Q4 → AI multi-provider (reuse Spandan).
+> The originals below are kept for context. A few smaller questions are still open (bottom of this file
+> and DECISIONS.md).
+
 These four choices shape the whole build. My recommendation is marked ⭐. We'll refine as you answer.
 
 ---
