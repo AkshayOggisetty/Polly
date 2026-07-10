@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Polly — Camera Timer</title>
+<style>
+  :root{
+    --bg:#0e1116; --fg:#f5f7fa; --muted:#9aa4b2;
+    --accent:#5b8cff; --amber:#ffb020; --red:#ff5d5d; --green:#25c39a;
+    --ring-track:#222834;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    /* 16:9 camera-friendly; scales to any tile size */
+    width:100vw; height:100vh; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stage{
+    width:min(100vw,177.78vh); height:min(100vh,56.25vw);
+    position:relative; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:2.2vh; padding:4vh;
+  }
+  .brand{
+    position:absolute; top:3.2vh; left:0; right:0;
+    display:flex; align-items:center; justify-content:center; gap:.5em;
+    color:var(--muted); font-weight:600; letter-spacing:.18em; text-transform:uppercase;
+    font-size:2.2vh;
+  }
+  .brand .dot{width:1.1vh;height:1.1vh;border-radius:50%;background:var(--green);box-shadow:0 0 1.2vh var(--green)}
+  .label{color:var(--muted); font-size:3vh; font-weight:600; letter-spacing:.12em; text-transform:uppercase}
+  .ring{
+    position:relative; width:46vh; height:46vh; max-width:80vw; max-height:80vw;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(closest-side, var(--bg) 79%, transparent 80% 100%),
+      conic-gradient(var(--accent) var(--pct,100%), var(--ring-track) 0);
+    transition:background .3s linear;
+  }
+  .big{font-variant-numeric:tabular-nums; font-weight:800; line-height:1; font-size:16vh}
+  .sub{color:var(--muted); font-size:3.2vh; font-weight:600; margin-top:1vh; font-variant-numeric:tabular-nums}
+  .caption{color:var(--muted); font-size:2.8vh; text-align:center; max-width:80%}
+  /* mode accents */
+  body[data-mode="poll"] .ring{--accent:var(--amber)}
+  body[data-mode="poll"].warn .ring{--accent:var(--red)}
+  body[data-mode="break"] .ring{--accent:var(--green)}
+  body[data-mode="poll"] .big{font-size:24vh}
+</style>
+</head>
+<body data-mode="idle">
+  <div class="stage">
+    <div class="brand"><span class="dot"></span> Polly</div>
+    <div class="label" id="label">Meeting</div>
+    <div class="ring" id="ring" style="--pct:100%">
+      <div>
+        <div class="big" id="big">00:00</div>
+      </div>
+    </div>
+    <div class="sub" id="sub"></div>
+    <div class="caption" id="caption"></div>
+  </div>
+
+<script>
+/* Polly camera timer — self-contained.
+ * Recall.ai renders this page as the bot's camera feed (decision D3).
+ * It also runs standalone in any browser for testing.
+ *
+ * Query params (all optional):
+ *   mode=meeting|poll|break|idle
+ *   start=<epoch ms|ISO>        meeting start (default: page load)
+ *   polls=12,25                 poll minutes from meeting start
+ *   pollSecs=15                 poll countdown length
+ *   breakSecs=300               break length (default 5 min)
+ *   demo=1                      cycles through modes for a quick look
+ *
+ * Live control (later, from the orchestrator): send window.postMessage or a
+ * WebSocket message {mode, start, polls, pollSecs, breakSecs, endsAt} to switch
+ * state without reloading. setState() below is the single entry point.
+ */
+const qs = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const fmt = s => { s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return h>0 ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`; };
+
+const state = {
+  mode: qs.get('mode') || 'meeting',
+  start: qs.get('start') ? new Date(isNaN(+qs.get('start')) ? qs.get('start') : +qs.get('start')).getTime() : Date.now(),
+  polls: (qs.get('polls')||'').split(',').map(s=>parseFloat(s.trim())).filter(n=>!isNaN(n)).sort((a,b)=>a-b),
+  pollSecs: +(qs.get('pollSecs')||15),
+  breakSecs: +(qs.get('breakSecs')||300),
+  endsAt: null, // absolute end time for poll/break countdowns
+};
+
+function setState(patch){
+  Object.assign(state, patch);
+  if (patch.mode === 'poll' && patch.endsAt == null) state.endsAt = Date.now() + state.pollSecs*1000;
+  if (patch.mode === 'break' && patch.endsAt == null) state.endsAt = Date.now() + state.breakSecs*1000;
+  render();
+}
+window.setPollyState = setState; // exposed for the orchestrator
+window.addEventListener('message', e => { if (e.data && e.data.pollyState) setState(e.data.pollyState); });
+
+function nextPoll(elapsedMs){
+  const mins = elapsedMs/60000;
+  const next = state.polls.find(p => p > mins);
+  return next == null ? null : (state.start + next*60000);
+}
+
+function render(){
+  const now = Date.now();
+  document.body.dataset.mode = state.mode;
+  document.body.classList.remove('warn');
+
+  if (state.mode === 'break'){
+    $('label').textContent = 'Break';
+    const rem = (state.endsAt - now)/1000;
+    $('big').textContent = fmt(rem);
+    $('sub').textContent = '';
+    $('caption').textContent = 'Back in a moment — grab a break ☕';
+    $('ring').style.setProperty('--pct', (100*Math.max(0,rem)/state.breakSecs)+'%');
+    return;
+  }
+
+  if (state.mode === 'poll'){
+    $('label').textContent = 'Poll starting';
+    const rem = Math.max(0,(state.endsAt - now)/1000);
+    $('big').textContent = Math.ceil(rem);
+    $('sub').textContent = '';
+    $('caption').textContent = 'Get ready to answer!';
+    if (rem <= 5) document.body.classList.add('warn');
+    $('ring').style.setProperty('--pct', (100*rem/state.pollSecs)+'%');
+    return;
+  }
+
+  if (state.mode === 'idle'){
+    $('label').textContent = 'Polly is ready';
+    $('big').textContent = '—'; $('sub').textContent=''; $('caption').textContent='Waiting for the meeting to start';
+    $('ring').style.setProperty('--pct','100%');
+    return;
+  }
+
+  // meeting (default): show elapsed + countdown to next poll
+  const elapsed = now - state.start;
+  $('label').textContent = 'Meeting';
+  $('big').textContent = fmt(elapsed/1000);
+  const np = nextPoll(elapsed);
+  if (np){
+    const rem = (np - now)/1000;
+    $('sub').textContent = 'Next poll in ' + fmt(rem);
+    // progress = time toward next poll within its slice
+    const total = np - state.start - (state.polls.filter(p=>p*60000 < (np-state.start)).slice(-1)[0]*60000 || 0);
+    $('ring').style.setProperty('--pct', '100%');
+  } else {
+    $('sub').textContent = state.polls.length ? 'No more polls scheduled' : '';
+    $('ring').style.setProperty('--pct','100%');
+  }
+  $('caption').textContent = '';
+}
+
+// demo mode: quick visual tour
+if (qs.get('demo')){
+  let i=0; const seq=[
+    {mode:'meeting', start:Date.now()-8*60000, polls:[12,25]},
+    {mode:'poll', pollSecs:15, endsAt:null},
+    {mode:'break', breakSecs:300, endsAt:null},
+    {mode:'idle'},
+  ];
+  setState(seq[0]);
+  setInterval(()=>{ i=(i+1)%seq.length; setState({...seq[i], endsAt:null}); }, 7000);
+}
+
+setInterval(render, 250);
+render();
+</script>
+</body>
+</html>

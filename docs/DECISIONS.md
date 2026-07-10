@@ -14,11 +14,18 @@ Support **Zoom native polls** (Polly populates via REST, co-host launches) **and
 - Web room = richer, no launch-API limit, but a second tab.
 
 ## D3. Timer display → **Bot camera feed (timer rendered as Polly's video)** ⭐ new idea
-Instead of screen-sharing (which competes with the speaker's slides), Polly **turns its video on and
-streams a rendered timer as its camera feed**. The timer appears as Polly's **video tile** — always
-present, **no screen-share conflict**. The same feed renders the **poll countdown** (15→10→5), so #1 and
-#8 share one mechanism. Feasible via Recall.ai bot media output (render an HTML timer → output as the
-bot's camera). **Confirm the exact Recall.ai output-media mode (camera vs. webpage) in Phase 0.**
+Instead of screen-sharing (which competes with the speaker's slides), Polly's timer appears as its
+**camera/video tile** — always present, **no screen-share conflict**. The same feed renders the **poll
+countdown** (#8), so #1 and #8 share one mechanism.
+
+**Mechanism (corrected 2026-07-10 after checking Recall docs):** Recall's bot camera does **not** render
+a live webpage. It accepts **static JPEG frames** (`POST /api/v1/bot/{id}/output_video/`, jpeg only) or
+**pre-rendered MP4/GIF** (Output Media). So:
+- **Ambient meeting timer** → render our HTML timer to a **JPEG** and push a fresh frame every ~5–10s.
+- **Poll countdown / break countdown** → deterministic, so **pre-render a short MP4/GIF** and play it via
+  Output Media (smooth, no per-second calls).
+- The HTML page (`bot/camera/index.html`) is the render source **and** the live web-room/panel timer.
+- **Verify:** Recall rate limits / acceptable cadence for periodic `output_video` JPEG pushes.
 
 **Visibility caveat + mitigations:** a video tile is large in Gallery view but shrinks to a thumbnail
 during screen-share (slides) or Speaker view. Mitigate by: (a) host **spotlights/pins Polly** to enlarge
