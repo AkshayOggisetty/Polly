@@ -1,6 +1,6 @@
-// Render the Polly timer page to a JPEG frame for the bot camera (decision D3).
-// Uses headless Chromium (puppeteer) to screenshot bot/camera/index.html with the
-// given state as query params. Returns base64 JPEG (no data: prefix).
+// Render the Polly timer page to an image frame for the bot camera (decision D3).
+// Uses headless Chromium (puppeteer) to screenshot bot/camera/index.html with the given state as query
+// params, and returns it in the shape Attendee's POST /output_image wants: { type, data }.
 //
 // A single browser is reused across frames so periodic pushes are cheap.
 
@@ -23,11 +23,11 @@ async function ensurePage() {
 
 /**
  * Render one frame.
- * @param {object} state - { mode, start, polls, pollSecs, breakSecs, endsAt }
+ * @param {object} state - { mode, start, polls, pollSecs, breakSecs, remain, breakRemain }
  *   mode: 'meeting' | 'poll' | 'break' | 'idle'
- * @returns {Promise<string>} base64 JPEG
+ * @returns {Promise<{type: string, data: string}>} { type: 'image/png', data: base64 (no data: prefix) }
  */
-export async function renderTimerJpeg(state = {}) {
+export async function renderTimerImage(state = {}) {
   const p = await ensurePage();
   const q = new URLSearchParams();
   if (state.mode) q.set('mode', state.mode);
@@ -39,8 +39,8 @@ export async function renderTimerJpeg(state = {}) {
   if (state.breakRemain != null) q.set('breakRemain', String(state.breakRemain));
   await p.goto(`${PAGE}?${q.toString()}`, { waitUntil: 'load' });
   await new Promise(r => setTimeout(r, 250)); // let the first tick render
-  const buf = await p.screenshot({ type: 'jpeg', quality: 80 });
-  return buf.toString('base64');
+  const buf = await p.screenshot({ type: 'png' });
+  return { type: 'image/png', data: buf.toString('base64') };
 }
 
 export async function closeRenderer() {

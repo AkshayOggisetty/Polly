@@ -1,7 +1,7 @@
-// Polly server — orchestrator host + control-panel/web-room realtime + Recall webhook.
+// Polly server — orchestrator host + control-panel/web-room realtime + Attendee webhook.
 //   Panel & web room connect over Socket.IO.
-//   Recall.ai posts transcript / participant events to /webhook/recall.
-//   Runs a "dry run" (no Recall) if RECALL_API_KEY / MEETING_URL are absent, so you can
+//   Attendee posts transcript / participant (active-speaker) events to /webhook/attendee.
+//   Runs a "dry run" (no Attendee) if ATTENDEE_API_KEY / MEETING_URL are absent, so you can
 //   drive it entirely from the panel + /mock endpoints.
 
 import 'dotenv/config';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'url';
 
 import { SessionState } from './state.js';
 import { Orchestrator } from './orchestrator.js';
-import { PollyBot } from '../bot/recall/pollyBot.js';
+import { PollyBot } from '../bot/attendee/pollyBot.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -26,9 +26,9 @@ const io = new Server(server, { cors: { origin: '*' } });
 
 const state = new SessionState();
 
-// Optional live bot (Recall). Absent creds → dry run (orchestrator.bot = null).
+// Optional live bot (Attendee). Absent creds → dry run (orchestrator.bot = null).
 let bot = null;
-try { if (process.env.RECALL_API_KEY) bot = new PollyBot(); } catch {}
+try { if (process.env.ATTENDEE_API_KEY) bot = new PollyBot(); } catch {}
 const orch = new Orchestrator(state, { bot, io, meetingUrl: process.env.MEETING_URL });
 
 // push every state change to all clients
@@ -40,26 +40,30 @@ app.use('/webroom', express.static(path.join(ROOT, 'webroom')));
 app.use('/panel', express.static(path.join(ROOT, 'panel', 'dist'))); // after `npm run build` in panel/
 app.get('/health', (_q, r) => r.json({ ok: true, phase: state.phase, hasBot: !!bot }));
 
-// ---- Recall webhook: transcript + participant (active speaker) events ----
-app.post('/webhook/recall', (req, res) => {
+// ---- Attendee webhook: transcript + participant (active speaker) events ----
+// Envelope: { idempotency_key, trigger, data }. We subscribe to:
+//   transcript.update                    → data has speaker_uuid/speaker_name + transcription.transcript
+//   participant_events.speech_start_stop → data has participant_uuid/participant_name + event_type
+app.post('/webhook/attendee', (req, res) => {
   const e = req.body || {};
   try {
-    const type = e.event || e.type;
-    if (type?.includes('transcript')) {
-      const d = e.data || {};
-      const words = d.words || d.transcript?.words || [];
-      const text = d.text || words.map(w => w.text).join(' ');
-      const spk = d.participant || d.speaker || {};
-      if (text) orch.ingestTranscript({ speakerId: String(spk.id ?? spk.name ?? 'unknown'), name: spk.name || 'Speaker', text, t: Date.now() });
-    } else if (type?.includes('participant') && type?.includes('speech')) {
-      const p = e.data?.participant || {};
-      orch.setSpeaker(String(p.id ?? p.name), p.name);
+    const trigger = e.trigger || '';
+    const d = e.data || {};
+    if (trigger === 'transcript.update' || trigger.includes('transcript')) {
+      const text = d.transcription?.transcript ?? d.text ?? '';
+      const speakerId = String(d.speaker_uuid ?? d.speaker_user_uuid ?? d.speaker_name ?? 'unknown');
+      if (text) orch.ingestTranscript({ speakerId, name: d.speaker_name || 'Speaker', text, t: Date.now() });
+    } else if (trigger === 'participant_events.speech_start_stop' || (trigger.includes('participant') && trigger.includes('speech'))) {
+      // Track whoever is currently speaking so wrap-up DMs (#4) target them. Only follow speech_start.
+      if (!d.event_type || d.event_type === 'speech_start') {
+        orch.setSpeaker(String(d.participant_uuid ?? d.participant_name), d.participant_name);
+      }
     }
   } catch (err) { console.error('webhook parse', err.message); }
   res.json({ ok: true });
 });
 
-// ---- mock endpoints (test without Recall) ----
+// ---- mock endpoints (test without a live bot) ----
 app.post('/mock/transcript', (req, res) => {
   const { speakerId = 's1', name = 'Speaker', text } = req.body || {};
   orch.setSpeaker(speakerId, name);

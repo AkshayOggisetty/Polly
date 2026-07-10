@@ -15,7 +15,7 @@ import { createMeetingPoll, meetingIdFromUrl } from './zoomPolls.js';
 export class Orchestrator {
   constructor(state, { bot = null, io = null, meetingUrl = null } = {}) {
     this.state = state;
-    this.bot = bot;                 // PollyBot | null (null = dry run, no Recall)
+    this.bot = bot;                 // PollyBot | null (null = dry run, no Attendee)
     this.io = io;                   // socket.io server (panel + web room)
     this.meetingId = meetingIdFromUrl(meetingUrl);
     this.tracker = new SpeakerTracker(state);
@@ -50,7 +50,7 @@ export class Orchestrator {
     const push = async () => {
       if (!this.bot) return; // dry run
       try {
-        const { renderTimerJpeg } = await import('../bot/recall/renderFrame.js');
+        const { renderTimerImage } = await import('../bot/attendee/renderFrame.js');
         let frame;
         if (this.cameraMode === 'poll') {
           frame = { mode: 'poll', pollSecs: this.state.config.poll.countdownSec, remain: this.cameraCtx.remain ?? 0 };
@@ -59,7 +59,7 @@ export class Orchestrator {
         } else {
           frame = { mode: 'meeting', start: this.state.config.meeting.startAt, polls: this.state.config.meeting.pollMinutes };
         }
-        await this.bot.setCameraJpeg(await renderTimerJpeg(frame));
+        await this.bot.setCameraImage(await renderTimerImage(frame));
       } catch (e) { console.error('camera push:', e.message); }
     };
     push();
@@ -69,16 +69,16 @@ export class Orchestrator {
 
   async runCameraCountdown(kind, totalSec) {
     this.cameraMode = kind === 'poll' ? 'poll' : 'break';
-    const { renderTimerJpeg } = this.bot ? await import('../bot/recall/renderFrame.js') : {};
+    const { renderTimerImage } = this.bot ? await import('../bot/attendee/renderFrame.js') : {};
     for (let s = totalSec; s >= 0; s--) {
       this.cameraCtx = { remain: s };
       this.emit('camera', { mode: this.cameraMode, remain: s });
-      if (this.bot && renderTimerJpeg) {
+      if (this.bot && renderTimerImage) {
         try {
           const frame = this.cameraMode === 'poll'
             ? { mode: 'poll', pollSecs: this.state.config.poll.countdownSec, remain: s }
             : { mode: 'break', breakSecs: this.state.config.breaks.lengthMin * 60, breakRemain: s };
-          await this.bot.setCameraJpeg(await renderTimerJpeg(frame));
+          await this.bot.setCameraImage(await renderTimerImage(frame));
         } catch {}
       }
       if (s > 0) await new Promise(r => setTimeout(r, 1000));
@@ -152,7 +152,7 @@ export class Orchestrator {
     this.state.emit('change', this.state.snapshot());
   }
 
-  // ---- transcript ingestion (from Recall webhook or a mock) ----
+  // ---- transcript ingestion (from Attendee webhook or a mock) ----
   ingestTranscript(seg) { this.tracker.addSegment(seg); this.maybeAiTickPoints(seg.speakerId); }
   setSpeaker(id, name) { this.tracker.setCurrentSpeaker(id, name); }
 

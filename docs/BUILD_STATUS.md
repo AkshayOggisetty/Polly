@@ -7,7 +7,7 @@ What's implemented across all the discussed features, and what needs live creden
 |---|---|---|
 | 1 | Always-on meeting timer (bot camera feed) | ✅ camera page + frame renderer + orchestrator camera loop |
 | 2 | Speaker nudge (private DM) | ✅ `notifications.nudge` + orchestrator → `bot.dm` |
-| 3 | Transcription | ✅ ingestion via Recall webhook + `/mock/transcript`; feeds speaker tracker |
+| 3 | Transcription | ✅ ingestion via Attendee webhook + `/mock/transcript`; feeds speaker tracker |
 | 4 | Smart wrap-up (targeted, transcript-aware) | ✅ `speakerTracker.wrapUpTargets` + `notifications.wrapUpGuidance` |
 | 5 | Question generation → queue (T/F, FITB, MCQ) | ✅ `questionGen` multi-provider + queue + approval |
 | 6 | Control panel | ✅ `panel/` (Setup / Live / Questions) |
@@ -23,12 +23,12 @@ What's implemented across all the discussed features, and what needs live creden
 panel/ (React)  ─socket.io─┐
 webroom/ (HTML) ─socket.io─┤
                            ├─► server/index.js ──► Orchestrator
-Recall webhook /webhook/recall ─┘                   ├─ TimelineEngine (schedule/auto/manual)
+Attendee webhook /webhook/attendee ┘                 ├─ TimelineEngine (schedule/auto/manual)
                                                      ├─ SpeakerTracker (tick points, targeting)
                                                      ├─ questionGen (Claude/OpenAI/Gemini)
                                                      ├─ notifications (nudge/wrap-up/heads-up)
                                                      ├─ zoomPolls (populate native poll)
-                                                     └─ bot/recall (camera JPEG + chat)
+                                                     └─ bot/attendee (camera image + chat)
 ```
 
 ## Run
@@ -38,18 +38,20 @@ cp .env.example .env          # fill what you have; blank = dry-run
 npm run server                # http://localhost:4000  (panel /panel, web room /webroom, camera /camera)
 npm run panel:dev             # dev panel at http://localhost:5173 (or `panel:build` → served at /panel)
 ```
-Dry-run (no Recall/keys): open the panel, **Start meeting**, and drive everything manually. Feed a
+Dry-run (no Attendee/keys): open the panel, **Start meeting**, and drive everything manually. Feed a
 transcript with `POST /mock/transcript {speakerId,name,text}` to see tick points + question generation.
 
 ## Needs live credentials / real meeting to fully exercise
-- **Recall.ai** key + Zoom `MEETING_URL` → real bot join, camera timer, chat DMs/broadcast.
+- **Attendee** instance + API key (`ATTENDEE_BASE_URL` + `ATTENDEE_API_KEY`) + Zoom `MEETING_URL` → real
+  bot join, camera timer, chat DMs/broadcast. Self-host Attendee (Docker + Postgres + Redis) with Zoom
+  SDK credentials. Set `PUBLIC_WEBHOOK_URL` (HTTPS tunnel) for transcript/speaker webhooks.
 - **LLM key** (Anthropic/OpenAI/Google) → real question generation + AI wrap-up wording (else template fallback).
 - **Zoom S2S OAuth** → populating the native meeting poll.
 
 ## Known TODO / to verify (not blockers)
-- Recall **rate limits** for per-second `output_video` JPEG pushes during the countdown; if too high,
-  switch the poll/break countdown to a **pre-rendered MP4/GIF** via Output Media (see DECISIONS.md D3).
-- Recall **webhook payload shapes** (transcript/participant events) are parsed defensively — confirm exact
-  field names against your Recall account and tighten `server/index.js` `/webhook/recall`.
+- Confirm the running Attendee build emits `transcript.update` for your Zoom flow (transcription may need
+  enabling per-bot / project-side); the `/webhook/attendee` parser tolerates minor field variations.
+- Attendee POST throttle default is 3000/min (=50/s), so per-second `output_image` countdown frames are
+  fine; raise `PROJECT_POST_THROTTLE_RATE` on your instance if you run many bots at once.
 - Auth/roles for the panel (currently open) — add login before real deployment.
 - Persist config/results (currently in-memory per session).

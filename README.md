@@ -37,9 +37,9 @@ Polly/
 ├── shared/defaults.js       # session config shape (panel edits, orchestrator reads)
 ├── bot/
 │   ├── camera/index.html    # the timer/countdown/break screen (bot camera source + web-room timer)
-│   └── recall/              # Recall.ai client (join, chat, camera JPEG) + frame renderer + phase1 test
+│   └── attendee/            # Attendee client (join, chat, camera image) + frame renderer + phase1 test
 ├── server/                  # orchestrator + realtime
-│   ├── index.js             # Express + Socket.IO + Recall webhook
+│   ├── index.js             # Express + Socket.IO + Attendee webhook
 │   ├── orchestrator.js      # ties timeline events → chat / camera / poll / cues
 │   ├── timeline.js          # meeting clock: schedules polls/breaks/notifications (auto vs manual)
 │   ├── speakerTracker.js    # talk-time, current speaker, tick points, wrap-up targeting (#4)

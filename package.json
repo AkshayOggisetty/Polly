@@ -7,7 +7,7 @@
   "scripts": {
     "install:all": "npm install && npm --prefix panel install",
     "server": "node server/index.js",
-    "phase1": "node bot/recall/phase1.js",
+    "phase1": "node bot/attendee/phase1.js",
     "panel:dev": "npm --prefix panel run dev",
     "panel:build": "npm --prefix panel run build",
     "camera": "echo \"Open bot/camera/index.html?demo=1 in a browser (or /camera/?demo=1 on the server)\""
