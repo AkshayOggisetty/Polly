@@ -3,8 +3,10 @@
 > A Zoom meeting assistant bot that runs live polls the smart way — always-on meeting timer,
 > transcript-aware speaker nudges, automatic question generation, and a control panel for the host.
 
-**Status:** Planning / pre-implementation. See [`docs/PLAN.md`](docs/PLAN.md) for the full plan and
-[`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md) for the decisions we still need to lock.
+**Status:** Full system built (v0.2), running on a self-hosted [Attendee](https://github.com/attendee-labs/attendee)
+bot. To run it end-to-end (Attendee + Zoom + LLM keys), follow [`docs/ATTENDEE_SETUP.md`](docs/ATTENDEE_SETUP.md).
+See [`docs/BUILD_STATUS.md`](docs/BUILD_STATUS.md) for what's done, [`docs/DECISIONS.md`](docs/DECISIONS.md)
+for the locked decisions, and [`docs/PLAN.md`](docs/PLAN.md) for the original plan.
 
 ---
 

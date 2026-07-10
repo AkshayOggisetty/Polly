@@ -5,7 +5,7 @@
 const MODELS = {
   anthropic: 'claude-opus-4-8',      // current Claude model (Spandan's claude-sonnet-4-20250514 is retired)
   openai: 'gpt-4o-mini',
-  google: 'gemini-2.0-flash',
+  google: 'gemini-2.5-flash',        // 2.0-flash was retired Mar 2026; use flash-lite for more free-tier RPM
 };
 
 const TYPE_SPEC = {
