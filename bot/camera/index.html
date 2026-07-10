@@ -95,6 +95,8 @@ const state = {
   pollSecs: +(qs.get('pollSecs')||15),
   breakSecs: +(qs.get('breakSecs')||300),
   endsAt: null, // absolute end time for poll/break countdowns
+  remain: qs.has('remain') ? +qs.get('remain') : null,          // explicit seconds to show (frame render)
+  breakRemain: qs.has('breakRemain') ? +qs.get('breakRemain') : null,
 };
 
 function setState(patch){
@@ -119,7 +121,7 @@ function render(){
 
   if (state.mode === 'break'){
     $('label').textContent = 'Break';
-    const rem = (state.endsAt - now)/1000;
+    const rem = state.breakRemain != null ? state.breakRemain : (state.endsAt - now)/1000;
     $('big').textContent = fmt(rem);
     $('sub').textContent = '';
     $('caption').textContent = 'Back in a moment — grab a break ☕';
@@ -129,7 +131,7 @@ function render(){
 
   if (state.mode === 'poll'){
     $('label').textContent = 'Poll starting';
-    const rem = Math.max(0,(state.endsAt - now)/1000);
+    const rem = Math.max(0, state.remain != null ? state.remain : (state.endsAt - now)/1000);
     $('big').textContent = Math.ceil(rem);
     $('sub').textContent = '';
     $('caption').textContent = 'Get ready to answer!';

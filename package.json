@@ -1,16 +1,22 @@
 {
   "name": "polly",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Zoom meeting assistant bot for intelligent live polling",
   "scripts": {
+    "install:all": "npm install && npm --prefix panel install",
+    "server": "node server/index.js",
     "phase1": "node bot/recall/phase1.js",
-    "camera": "echo \"Open bot/camera/index.html?demo=1 in a browser\""
+    "panel:dev": "npm --prefix panel run dev",
+    "panel:build": "npm --prefix panel run build",
+    "camera": "echo \"Open bot/camera/index.html?demo=1 in a browser (or /camera/?demo=1 on the server)\""
   },
   "dependencies": {
     "dotenv": "^16.4.5",
-    "puppeteer": "^23.0.0"
+    "express": "^4.19.2",
+    "puppeteer": "^23.0.0",
+    "socket.io": "^4.7.5"
   },
   "engines": {
     "node": ">=18"

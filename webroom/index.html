@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Polly — Poll Room</title>
+<style>
+  :root{--bg:#0e1116;--card:#171b22;--fg:#f5f7fa;--muted:#9aa4b2;--accent:#5b8cff;--green:#25c39a;--amber:#ffb020}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  body{background:var(--bg);color:var(--fg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .wrap{width:100%;max-width:560px}
+  .brand{display:flex;align-items:center;gap:.5em;color:var(--muted);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;margin-bottom:16px;justify-content:center}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  .card{background:var(--card);border-radius:16px;padding:28px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .idle{text-align:center;color:var(--muted);padding:40px 0}
+  .q{font-size:22px;font-weight:700;margin-bottom:20px;line-height:1.3}
+  .opt{display:block;width:100%;text-align:left;background:#0e1116;border:2px solid #262c36;color:var(--fg);
+       padding:16px 18px;border-radius:12px;margin-bottom:12px;font-size:17px;cursor:pointer;transition:.15s}
+  .opt:hover{border-color:var(--accent)}
+  .opt.sel{border-color:var(--accent);background:rgba(91,140,255,.12)}
+  .opt.correct{border-color:var(--green);background:rgba(37,195,154,.15)}
+  .count{color:var(--muted);font-size:13px;margin-top:6px}
+  .cd{font-size:64px;font-weight:800;text-align:center;color:var(--amber);font-variant-numeric:tabular-nums}
+  .bar{height:8px;background:#262c36;border-radius:6px;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  .thanks{text-align:center;color:var(--green);font-weight:600;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span> Polly — Poll Room</div>
+  <div class="card" id="card">
+    <div class="idle" id="idle">Waiting for the next poll… keep this open 🦜</div>
+    <div id="cdwrap" style="display:none"><div class="cd" id="cd">15</div><div class="bar"><i id="cdbar" style="width:100%"></i></div>
+      <p style="text-align:center;color:var(--muted);margin-top:10px">Poll starting…</p></div>
+    <div id="pollwrap" style="display:none">
+      <div class="q" id="q"></div>
+      <div id="opts"></div>
+      <div class="thanks" id="thanks" style="display:none">✓ Answer recorded — thanks!</div>
+    </div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const participant = 'p_' + Math.random().toString(36).slice(2, 8);
+const $ = id => document.getElementById(id);
+let poll = null, chosen = null, answered = false;
+
+function show(which){ for (const k of ['idle','cdwrap','pollwrap']) $(k).style.display = k===which?'':'none'; }
+
+socket.on('countdown', ({seconds}) => {
+  show('cdwrap'); let s = seconds;
+  $('cd').textContent = s; $('cdbar').style.width='100%';
+  const iv = setInterval(()=>{ s--; if(s<0){clearInterval(iv);return;} $('cd').textContent=s; $('cdbar').style.width=(100*s/seconds)+'%'; }, 1000);
+});
+
+socket.on('web_poll', p => {
+  poll = p; chosen = null; answered = false;
+  $('q').textContent = p.question;
+  const box = $('opts'); box.innerHTML=''; $('thanks').style.display='none';
+  (p.options||[]).forEach((o,i)=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o;
+    b.onclick=()=>{ if(answered)return; chosen=i; [...box.children].forEach(c=>c.classList.remove('sel')); b.classList.add('sel');
+      socket.emit('web:answer',{participant, choiceIndex:i}); answered=true; $('thanks').style.display=''; };
+    box.appendChild(b);
+  });
+  show('pollwrap');
+});
+
+socket.on('web_results', r => {
+  if(!poll) return;
+  const box=$('opts');
+  [...box.children].forEach((b,i)=>{
+    if(i===r.correctIndex) b.classList.add('correct');
+    let c=b.querySelector('.count'); if(!c){c=document.createElement('div');c.className='count';b.appendChild(c);}
+    c.textContent = `${r.counts[i]||0} vote(s)`;
+  });
+});
+
+socket.on('state', s => { if(!s.activePoll && !answered) show('idle'); });
+</script>
+</body>
+</html>

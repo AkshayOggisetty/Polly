@@ -35,6 +35,8 @@ export async function renderTimerJpeg(state = {}) {
   if (state.polls) q.set('polls', Array.isArray(state.polls) ? state.polls.join(',') : String(state.polls));
   if (state.pollSecs) q.set('pollSecs', String(state.pollSecs));
   if (state.breakSecs) q.set('breakSecs', String(state.breakSecs));
+  if (state.remain != null) q.set('remain', String(state.remain));            // explicit poll countdown second
+  if (state.breakRemain != null) q.set('breakRemain', String(state.breakRemain));
   await p.goto(`${PAGE}?${q.toString()}`, { waitUntil: 'load' });
   await new Promise(r => setTimeout(r, 250)); // let the first tick render
   const buf = await p.screenshot({ type: 'jpeg', quality: 80 });
