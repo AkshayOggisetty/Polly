@@ -18,6 +18,7 @@ problems honestly, and lays out a phased build.
 | 6 | A **control panel** for host/users to control how Polly behaves | Panel |
 | 7 | Broadcast to **everyone** that a poll is coming in a while | Poll heads-up |
 | 8 | When the poll is live, show a **countdown** (15 → 10 → 5s) | Poll countdown |
+| 9 | Send a **1–2 line, transcript-aware tip on *how* to wrap up** — how to conclude the current point, or how to convert an ongoing talk/activity into a pause (not just "please wrap up") | Wrap-up guidance |
 | — | Panel controls: **poll timing** (which minutes), **auto vs. manual** poll trigger, **auto vs. manual** notifications, **break schedule** (5 min every 25 min, configurable), question types, review queue | Panel controls |
 
 ---
@@ -109,6 +110,17 @@ From the transcript (a rolling window matched to what was just taught), Polly ge
 **host-selected types**: True/False, Fill-in-the-blank, MCQ. They land in a **review queue** in the
 panel. Host can edit/approve before they go out. Engine: reuse Spandan's multi-provider generator
 (or the no-AI cloze route — see OPEN_QUESTIONS).
+
+### #9 — Wrap-up guidance (*how* to wrap, not just "wrap up") — **possible ✅**
+An enrichment of #2/#4. Because Polly has the live transcript **and** an LLM (D4), it can generate a
+**1–2 line, context-specific tip** on how to conclude — tailored to what the speaker is actually doing
+(finishing an explanation vs. running a group activity). Sent as a private DM to the current/continuous
+speaker, auto or manual from the panel. Falls back to a small set of generic templates if AI is off.
+
+Draft wordings (Polly fills the specifics from the transcript):
+- *Talk:* 🦜 "You've just covered {topic}. Good moment to state the one-line takeaway and pause — a poll's about to go live."
+- *Activity:* 🦜 "To pause the activity cleanly: ask groups to lock in their current answer and come back — then we'll run the poll."
+- *Discussion:* 🦜 "Wrap this thread by summarizing the two points raised, then pause here for the poll."
 
 ### #6 — Control panel
 See §4 for the full panel spec. It's the single place to configure and drive Polly.
