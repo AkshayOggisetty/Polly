@@ -130,8 +130,9 @@ fallback ("Poll live — 15s… 10… 5…"). Optional audio chime for accessibi
 - Meeting link / ID to join; bot display name (default "Polly").
 - Consent notice text (recording/transcription disclosure).
 
-**Poll schedule**
-- Poll times: at which **minutes** of the meeting polls occur (e.g. 12, 25) — add/remove/edit.
+**Meeting shape + poll schedule**
+- **Meeting shape:** total length + at which **minutes** polls occur (e.g. 12, 25) — add/remove/edit.
+- Notifications fire **automatically based on the shape** OR **manually** — chosen here.
 - **Auto vs. manual** poll trigger (global default + per-poll override).
 - Lead time for the heads-up (default 60s) and the speaker nudge (default 90s).
 
@@ -151,8 +152,12 @@ fallback ("Poll live — 15s… 10… 5…"). Optional audio chime for accessibi
 **Live control (during meeting)**
 - Live meeting timer + next-event countdown.
 - "Trigger poll now", "Send nudge now", "Send heads-up now", "Start break".
-- Talk-time view: who's been speaking / current speaker (drives #4).
-- Launch cue indicator (tells the co-host when to click Launch).
+- **Active-speaker view with tick points:** who's been speaking / current speaker, with **bullet ("tick")
+  points beside each active speaker's name, derived from the transcript** (what they've covered). The
+  controller can **manually send** a wrap-up cue to that person — always including whoever is talking at
+  the instant of the trigger. (Drives #4.)
+- Launch cue indicator (tells the **co-host** when to click Launch — co-host is the designated launcher).
+- **Break countdown:** "Start break" shows a **"Back in 5:00"** countdown on Polly's camera feed.
 
 **Roles / access**
 - Host (full control) vs. co-host/assistant (launch + limited). Reuse Spandan's Teacher/Student

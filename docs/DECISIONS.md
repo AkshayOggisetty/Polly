@@ -33,10 +33,13 @@ when porting the generator.
 
 ---
 
-## Still to confirm (smaller)
-- **Repo visibility:** private or public?
-- **Point #4 targeting:** during an activity, DM the wrap-up ONLY to (a) whoever's been talking since the
-  activity began and (b) whoever's speaking at the trigger instant — never activity participants. Correct?
-- **Launcher in practice:** presenter (host) or a dedicated co-host teacher?
-- **Meeting shape:** typical length; always poll at min 12 & 25 or does it vary?
-- **Break screen:** during a break, screen-share (or camera-render) a "Back in 5:00" countdown?
+## Confirmed 2026-07-10
+- **Repo visibility:** **Public.**
+- **Point #4 targeting + panel:** Yes — target the **active speaker** (definitely whoever is talking at
+  the trigger instant), and the wrap-up can be triggered **manually** from the panel. The **panel shows
+  bullet/"tick" points beside each active speaker's name, derived from the transcript** — so the
+  controller can see what that person has covered and send them a wrap-up cue with those points.
+- **Launcher:** a **co-host** launches the poll.
+- **Meeting shape:** configured in the **panel** (length, poll times). The panel also sets whether
+  notifications fire **automatically based on the shape** or **manually**.
+- **Break screen:** Yes — show a **"Back in 5:00" countdown** during breaks (on Polly's camera feed).
